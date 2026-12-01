@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>学生大厅</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f7fa; color: #333; }
+        .header { background: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .header h1 { font-size: 20px; color: #1890ff; }
+        .logout-btn { padding: 8px 20px; background: #ff4d4f; color: white; border: none; border-radius: 20px; cursor: pointer; }
+        .container { padding: 30px 40px; max-width: 1200px; margin: 0 auto; }
+        .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .job-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .job-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        .job-tag { display: inline-block; padding: 3px 8px; background: #e6f7ff; color: #1890ff; border-radius: 4px; font-size: 12px; margin-bottom: 10px; }
+        .job-info { color: #666; font-size: 14px; margin: 6px 0; }
+        .job-salary { color: #ff4d4f; font-weight: bold; font-size: 16px; margin: 10px 0; }
+        .btn { width: 100%; padding: 10px; background: #1890ff; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 15px; }
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 30px; display: none; z-index: 999; }
+    </style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="header">
+    <h1>🎓 学生大厅 - 找兼职</h1>
+    <button class="logout-btn" onclick="logout()">退出登录</button>
+</div>
+<div style="margin-bottom: 20px; text-align: right;">
+    <button onclick="viewMyApplications()" style="padding: 10px 20px; background: #1890ff; color: white; border: none; border-radius: 6px; cursor: pointer;">📄 我的投递记录</button>
+</div>
+<div class="container">
+    <!-- 个人信息卡片 -->
+    <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+        <h3 style="margin-bottom: 10px; color: #1890ff;">个人简历信息</h3>
+        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+            <input type="text" id="s-name" placeholder="真实姓名" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+            <input type="text" id="s-phone" placeholder="联系电话" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+            <input type="text" id="s-major" placeholder="专业" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+        </div>
+        <textarea id="s-intro" placeholder="简短自我介绍（比如：我干活很靠谱，周末都有空）" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; height: 60px; margin-bottom: 10px;"></textarea>
+        <button onclick="saveProfile()" style="padding: 10px 20px; background: #52c41a; color: white; border: none; border-radius: 4px; cursor: pointer;">保存简历信息</button>
+    </div>
+    <div class="job-grid" id="job-list">加载中...</div>
+</div>
+
+<script>
+    async function saveProfile() {
+    const name = document.getElementById('s-name').value;
+    const phone = document.getElementById('s-phone').value;
+    const major = document.getElementById('s-major').value;
+    const intro = document.getElementById('s-intro').value;
+
+    if (!name || !phone) {
+        showToast("姓名和电话必须填写哦！");
+        return;
+    }
+
+    const res = await fetch(`/api/student/profile?studentId=${userId}&realName=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)}&major=${encodeURIComponent(major)}&intro=${encodeURIComponent(intro)}`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const result = await res.json();
+    showToast(result.msg);
+}
+const token = localStorage.getItem('token');
+const userId = localStorage.getItem('userId');
+if (!token) window.location.href = '/index.html';
+
+function showToast(msg) {
+const toast = document.getElementById('toast');
+toast.innerText = msg; toast.style.display = 'block';
+setTimeout(() => { toast.style.display = 'none'; }, 2000);
+}
+
+        async function viewMyApplications() {
+            const res = await fetch(`/api/student/my-applications?studentId=${userId}`, {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const apps = await res.json();
+
+            // 获取所有岗位（包括没审核通过的、下架的），用来找名字
+            const jobRes = await fetch('/api/jobs/all'); // 用全量接口，防止因为下架找不到
+            const jobs = await jobRes.json();
+
+            let modalHtml = `
+                <div id="my-app-modal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; display:flex; justify-content:center; align-items:center;">
+                    <div style="background:white; padding:30px; border-radius:12px; width:600px; max-height:80vh; overflow-y:auto;">
+                        <h3 style="margin-bottom:20px; color:#1890ff;">📄 我的投递记录</h3>
+                        <div>
+            `;
+
+            if (apps.length === 0) {
+                modalHtml += `<p style="text-align:center; color:#999; padding:20px;">你还没有投递过任何岗位哦~</p>`;
+            } else {
+                apps.forEach(app => {
+                    // 核心修复：强制把类型转成数字进行比对，防止 '1' !== 1 的问题
+                    const targetJob = jobs.find(j => Number(j.id) === Number(app.jobId));
+                    const jobTitle = targetJob ? targetJob.title : '（岗位信息读取失败）';
+
+                    let statusBadge = app.status === 0 ? '<span style="background:#faad14; color:white; padding:2px 8px; border-radius:10px; font-size:12px;">待查看</span>'
+                                    : (app.status === 2 ? '<span style="background:#52c41a; color:white; padding:2px 8px; border-radius:10px; font-size:12px;">已录用</span>'
+                                    : '<span style="background:#ff4d4f; color:white; padding:2px 8px; border-radius:10px; font-size:12px;">已拒绝</span>');
+
+                    let timeText = app.createTime ? app.createTime.replace('T', ' ').substring(0, 19) : '';
+
+                    modalHtml += `
+                        <div style="border:1px solid #eee; padding:15px; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <h4 style="margin:0 0 5px 0; color:#333;">${jobTitle}</h4>
+                                <p style="margin:0; font-size:13px; color:#666;">留言：${app.studentMsg || '无'}</p>
+                            </div>
+                            <div style="text-align:right;">
+                                ${statusBadge}
+                                <div style="font-size:12px; color:#999; margin-top:5px;">${timeText}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            modalHtml += `
+                        </div>
+                        <button onclick="document.getElementById('my-app-modal').remove()" style="width:100%; padding:10px; background:#999; color:white; border:none; border-radius:6px; margin-top:20px; cursor:pointer;">关闭</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+async function loadJobs() {
+const res = await fetch('/api/jobs');
+const jobs = await res.json();
+const list = document.getElementById('job-list');
+if (jobs.length === 0) { list.innerHTML = '<p>暂无岗位。</p>'; return; }
+list.innerHTML = jobs.map(job => `
+    <div class="job-card">
+        <div class="job-title">${job.title}</div>
+        <div><span class="job-tag">${job.category || '其他'}</span></div>
+        <p class="job-info">📍 ${job.location}</p>
+        <p class="job-info">⏰ ${job.workTime}</p>
+        <div class="job-salary">💰 ${job.salary}</div>
+        <p class="job-info" style="font-size:13px; color:#999;">${job.description}</p>
+        <button class="btn" onclick="applyJob(${job.id})">立即投递简历</button>
+    </div>
+`).join('');
+}
+
+// 加载学生的个人信息
+async function loadProfile() {
+            const res = await fetch(`/api/student/info/${userId}`, {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const info = await res.json();
+            // 如果数据库里有信息，就自动填到输入框里
+            if (info && info.realName) {
+                document.getElementById('s-name').value = info.realName;
+                document.getElementById('s-phone').value = info.phone || '';
+                document.getElementById('s-major').value = info.major || '';
+                document.getElementById('s-intro').value = info.intro || '';
+
+                // 为了防止误改，我们可以把输入框锁住（变成只读），加个编辑按钮
+                // 不过为了简单，咱们先只做“回显”，允许修改
+            }
+        }
+
+async function applyJob(jobId) {
+const msg = prompt("给商家留个言吧（例如：我周末有空）：", "你好，我想应聘这个岗位！");
+if (msg === null) return;
+const res = await fetch(`/api/student/apply?jobId=${jobId}&studentId=${userId}&msg=${encodeURIComponent(msg)}`, {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token }
+});
+const result = await res.json();
+showToast(result.msg);
+}
+
+function logout() { localStorage.clear(); window.location.href = '/index.html'; }
+loadJobs();
+loadProfile();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>校园兼职平台 - 登录</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1920&auto=format&fit=crop') no-repeat center center fixed; background-size: cover; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 40px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); width: 400px; text-align: center; }
+        h2 { color: #1890ff; margin-bottom: 30px; }
+        input { width: 100%; padding: 12px 15px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 14px; }
+        button { width: 100%; padding: 14px; background: #1890ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; }
+        .link { margin-top: 20px; font-size: 14px; color: #666; }
+        .link a { color: #1890ff; text-decoration: none; font-weight: bold; }
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 30px; display: none; z-index: 999; }
+    </style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="card">
+    <h2>🎓 校园兼职平台</h2>
+    <input type="text" id="username" placeholder="请输入用户名">
+    <input type="password" id="password" placeholder="请输入密码">
+    <button onclick="login()">登 录</button>
+    <div class="link">没有账号？<a href="/register.html">去注册</a></div>
+</div>
+
+<script>
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg; toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+
+    async function login() {
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+        };
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+
+        if (result.code === 200) {
+            localStorage.setItem('token', result.token);
+            localStorage.setItem('role', result.role);
+            localStorage.setItem('userId', result.userId);
+            showToast('登录成功！正在进入...');
+            setTimeout(() => {
+                if (result.role === 'STUDENT') window.location.href = '/student.html';
+                else if (result.role === 'MERCHANT') window.location.href = '/merchant.html';
+            }, 800);
+        } else {
+            showToast(result.msg);
+        }
+    }
+</script>
+</body>
+</html>

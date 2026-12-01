@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>校园兼职平台 - 注册</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); width: 400px; text-align: center; }
+        h2 { color: #52c41a; margin-bottom: 30px; }
+        input, select { width: 100%; padding: 12px 15px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 14px; }
+        button { width: 100%; padding: 14px; background: #52c41a; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; }
+        .link { margin-top: 20px; font-size: 14px; color: #666; }
+        .link a { color: #52c41a; text-decoration: none; font-weight: bold; }
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 30px; display: none; z-index: 999; }
+    </style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="card">
+    <h2>注册新账号</h2>
+    <input type="text" id="username" placeholder="设置用户名">
+    <input type="password" id="password" placeholder="设置密码">
+    <input type="text" id="phone" placeholder="手机号">
+    <select id="role">
+        <option value="STUDENT">我是学生（找兼职）</option>
+        <option value="MERCHANT">我是商家（发兼职）</option>
+    </select>
+    <button onclick="register()">注 册</button>
+    <div class="link">已有账号？<a href="/index.html">去登录</a></div>
+</div>
+
+<script>
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg; toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+
+    async function register() {
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            phone: document.getElementById('phone').value,
+            role: document.getElementById('role').value
+        };
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        showToast(result.msg);
+        if (result.code === 200) {
+            setTimeout(() => { window.location.href = '/index.html'; }, 1000);
+        }
+    }
+</script>
+</body>
+</html>
