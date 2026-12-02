@@ -22,6 +22,9 @@ public class ViewCountService {
         if (jobId == null) {
             throw new IllegalArgumentException("jobId 不能为空");
         }
+        if (jobId <= 0) {
+            throw new IllegalArgumentException("jobId 必须为正整数");
+        }
         LongAdder adder = counters.computeIfAbsent(jobId, k -> new LongAdder());
         adder.increment();
         return adder.longValue();
