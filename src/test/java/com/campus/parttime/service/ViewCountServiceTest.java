@@ -55,4 +55,11 @@ class ViewCountServiceTest {
     void nullJobId() {
         assertThrows(IllegalArgumentException.class, () -> service.increase(null));
     }
+
+    @Test
+    @DisplayName("jobId 非正数时抛出异常（D-01 回归）")
+    void nonPositiveJobId() {
+        assertThrows(IllegalArgumentException.class, () -> service.increase(0L));
+        assertThrows(IllegalArgumentException.class, () -> service.increase(-1L));
+    }
 }
